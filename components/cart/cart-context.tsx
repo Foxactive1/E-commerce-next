@@ -33,7 +33,7 @@ type CartContextType = {
 const CartContext = createContext<CartContextType | undefined>(undefined);
 
 function calculateItemCost(quantity: number, price: string): string {
-  return (Number(price) * quantity).toString();
+  return (Number(price) * quantity).toFixed(2);
 }
 
 function updateCartItem(
@@ -44,7 +44,7 @@ function updateCartItem(
 
   const newQuantity =
     updateType === "plus" ? item.quantity + 1 : item.quantity - 1;
-  if (newQuantity === 0) return null;
+  if (newQuantity <= 0) return null;
 
   const singleItemAmount = Number(item.cost.totalAmount.amount) / item.quantity;
   const newTotalAmount = calculateItemCost(
@@ -74,12 +74,12 @@ function createOrUpdateCartItem(
   const totalAmount = calculateItemCost(quantity, variant.price.amount);
 
   return {
-    id: existingItem?.id,
+    id: existingItem?.id || `${variant.id}-line`,
     quantity,
     cost: {
       totalAmount: {
         amount: totalAmount,
-        currencyCode: variant.price.currencyCode,
+        currencyCode: variant.price.currencyCode || "BRL",
       },
     },
     merchandise: {
@@ -104,14 +104,14 @@ function updateCartTotals(
     (sum, item) => sum + Number(item.cost.totalAmount.amount),
     0,
   );
-  const currencyCode = lines[0]?.cost.totalAmount.currencyCode ?? "USD";
+  const currencyCode = lines[0]?.cost.totalAmount.currencyCode ?? "BRL";
 
   return {
     totalQuantity,
     cost: {
-      subtotalAmount: { amount: totalAmount.toString(), currencyCode },
-      totalAmount: { amount: totalAmount.toString(), currencyCode },
-      totalTaxAmount: { amount: "0", currencyCode },
+      subtotalAmount: { amount: totalAmount.toFixed(2), currencyCode },
+      totalAmount: { amount: totalAmount.toFixed(2), currencyCode },
+      totalTaxAmount: { amount: "0.00", currencyCode },
     },
   };
 }
@@ -119,13 +119,13 @@ function updateCartTotals(
 function createEmptyCart(): Cart {
   return {
     id: undefined,
-    checkoutUrl: "",
+    checkoutUrl: "/checkout",
     totalQuantity: 0,
     lines: [],
     cost: {
-      subtotalAmount: { amount: "0", currencyCode: "USD" },
-      totalAmount: { amount: "0", currencyCode: "USD" },
-      totalTaxAmount: { amount: "0", currencyCode: "USD" },
+      subtotalAmount: { amount: "0.00", currencyCode: "BRL" },
+      totalAmount: { amount: "0.00", currencyCode: "BRL" },
+      totalTaxAmount: { amount: "0.00", currencyCode: "BRL" },
     },
   };
 }
@@ -151,7 +151,14 @@ function cartReducer(state: Cart | undefined, action: CartAction): Cart {
           totalQuantity: 0,
           cost: {
             ...currentCart.cost,
-            totalAmount: { ...currentCart.cost.totalAmount, amount: "0" },
+            subtotalAmount: {
+              ...currentCart.cost.subtotalAmount,
+              amount: "0.00",
+            },
+            totalAmount: {
+              ...currentCart.cost.totalAmount,
+              amount: "0.00",
+            },
           },
         };
       }

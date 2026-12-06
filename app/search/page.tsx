@@ -1,39 +1,72 @@
 import Grid from "components/grid";
 import ProductGridItems from "components/layout/product-grid-items";
 import { defaultSort, sorting } from "lib/constants";
-import { getProducts } from "lib/shopify";
+import { getCollectionProducts } from "lib/shopify";
+import { Suspense } from "react";
 
-export const metadata = {
-  title: "Search",
-  description: "Search for products in the store.",
-};
+type SearchParams = Promise<{ [key: string]: string | string[] | undefined }>;
+type RouteParams = Promise<{ collection: string }>;
 
-export default async function SearchPage(props: {
-  searchParams?: Promise<{ [key: string]: string | string[] | undefined }>;
+async function CategoryResults({
+  paramsPromise,
+  searchParamsPromise,
+}: {
+  paramsPromise: RouteParams;
+  searchParamsPromise?: SearchParams;
 }) {
-  const searchParams = await props.searchParams;
-  const { sort, q: searchValue } = searchParams as { [key: string]: string };
+  const [params, resolvedSearchParams] = await Promise.all([
+    paramsPromise,
+    searchParamsPromise ?? Promise.resolve({}),
+  ]);
+
+  const sort =
+    typeof resolvedSearchParams.sort === "string"
+      ? resolvedSearchParams.sort
+      : undefined;
+
   const { sortKey, reverse } =
     sorting.find((item) => item.slug === sort) || defaultSort;
 
-  const products = await getProducts({ sortKey, reverse, query: searchValue });
-  const resultsText = products.length > 1 ? "results" : "result";
+  const products = await getCollectionProducts({
+    collection: params.collection,
+    sortKey,
+    reverse,
+  });
 
   return (
     <>
-      {searchValue ? (
-        <p className="mb-4">
-          {products.length === 0
-            ? "There are no products that match "
-            : `Showing ${products.length} ${resultsText} for `}
-          <span className="font-bold">&quot;{searchValue}&quot;</span>
-        </p>
-      ) : null}
-      {products.length > 0 ? (
+      {products.length === 0 ? (
+        <p className="py-3 text-lg">No products found in this collection</p>
+      ) : (
         <Grid className="grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
           <ProductGridItems products={products} />
         </Grid>
-      ) : null}
+      )}
     </>
+  );
+}
+
+export default function CategoryPage(props: {
+  params: RouteParams;
+  searchParams?: SearchParams;
+}) {
+  return (
+    <Suspense
+      fallback={
+        <Grid className="grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
+          {Array.from({ length: 6 }).map((_, idx) => (
+            <div
+              key={idx}
+              className="aspect-square w-full animate-pulse rounded bg-neutral-200 dark:bg-neutral-800"
+            />
+          ))}
+        </Grid>
+      }
+    >
+      <CategoryResults
+        paramsPromise={props.params}
+        searchParamsPromise={props.searchParams}
+      />
+    </Suspense>
   );
 }

@@ -1,8 +1,10 @@
-export default {
+import type { NextConfig } from "next";
+
+const nextConfig: NextConfig = {
+  cacheComponents: true,
+  partialPrefetching: true,
   experimental: {
-    ppr: true,
     inlineCss: true,
-    useCache: true,
   },
   images: {
     formats: ["image/avif", "image/webp"],
@@ -15,3 +17,5 @@ export default {
     ],
   },
 };
+
+export default nextConfig;

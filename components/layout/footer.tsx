@@ -3,11 +3,15 @@ import Link from "next/link";
 import FooterMenu from "components/layout/footer-menu";
 import LogoSquare from "components/logo-square";
 import { getMenu } from "lib/shopify";
+import { cacheLife } from "next/cache";
 import { Suspense } from "react";
 
 const { COMPANY_NAME, SITE_NAME } = process.env;
 
 export default async function Footer() {
+  "use cache";
+  cacheLife("days");
+
   const currentYear = new Date().getFullYear();
   const copyrightDate = 2023 + (currentYear > 2023 ? `-${currentYear}` : "");
   const skeleton =
@@ -67,8 +71,13 @@ export default async function Footer() {
             <a href="https://github.com/vercel/commerce">View the source</a>
           </p>
           <p className="md:ml-auto">
-            <a href="https://vercel.com" className="text-black dark:text-white">
-              Created by ▲ Vercel
+            <a
+              href="https://innovaideia.com.br"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-black dark:text-white"
+            >
+              Desenvolvido e editado por InNovaIdeia Assessoria em Tecnologia
             </a>
           </p>
         </div>

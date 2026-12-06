@@ -47,10 +47,12 @@ export async function generateMetadata(props: {
   };
 }
 
-export default async function ProductPage(props: {
-  params: Promise<{ handle: string }>;
+async function ProductDetail({
+  paramsPromise,
+}: {
+  paramsPromise: Promise<{ handle: string }>;
 }) {
-  const params = await props.params;
+  const params = await paramsPromise;
   const product = await getProduct(params.handle);
 
   if (!product) return notFound();
@@ -103,8 +105,28 @@ export default async function ProductPage(props: {
             </Suspense>
           </div>
         </div>
-        <RelatedProducts id={product.id} />
+        <Suspense fallback={null}>
+          <RelatedProducts id={product.id} />
+        </Suspense>
       </div>
+    </>
+  );
+}
+
+export default function ProductPage(props: {
+  params: Promise<{ handle: string }>;
+}) {
+  return (
+    <>
+      <Suspense
+        fallback={
+          <div className="mx-auto max-w-(--breakpoint-2xl) px-4 py-8">
+            <div className="h-[420px] w-full animate-pulse rounded-lg bg-neutral-200 dark:bg-neutral-800" />
+          </div>
+        }
+      >
+        <ProductDetail paramsPromise={props.params} />
+      </Suspense>
       <Footer />
     </>
   );
@@ -121,7 +143,7 @@ async function RelatedProducts({ id }: { id: string }) {
       <ul className="flex w-full gap-4 overflow-x-auto pt-1">
         {relatedProducts.map((product) => (
           <li
-            key={product.handle}
+            key={product.id || product.handle}
             className="aspect-square w-full flex-none min-[475px]:w-1/2 sm:w-1/3 md:w-1/4 lg:w-1/5"
           >
             <Link
